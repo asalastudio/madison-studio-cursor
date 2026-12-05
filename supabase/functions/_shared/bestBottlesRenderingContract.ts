@@ -1,3 +1,4 @@
+import { bestBottlesConvexPathAllowed } from "./bestBottlesConvexAllowlist.ts";
 import {
   getFamilyRigForProduct,
   isCylinderFamilyAlias,
@@ -811,6 +812,9 @@ async function queryBestBottlesConvex(
   path: string,
   args: Record<string, unknown>,
 ): Promise<BestBottlesContractProduct | null> {
+  if (!bestBottlesConvexPathAllowed("query", path)) {
+    throw new Error("That Convex function is not on the Best Bottles catalog query allowlist.");
+  }
   const rawUrl = getBestBottlesConvexUrl();
   if (!rawUrl) {
     throw new Error("BESTBOTTLES_CONVEX_URL is required to resolve Best Bottles product truth.");

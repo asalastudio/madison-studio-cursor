@@ -4,7 +4,8 @@
  * Madison consumes the Best Bottles Convex project but doesn't define its
  * schema. To avoid adding the `convex` client as a browser dependency and
  * to keep the deployment URL server-side, every Convex read from madison-app
- * flows through this function.
+ * flows through this function. Only catalog query paths in
+ * `bestBottlesConvexAllowlist` are forwarded. Mutations are not.
  *
  * Body shape:
  *   { "path": "products:getProductGroup", "args": { "slug": "cylinder-9ml-clear" } }
@@ -15,6 +16,7 @@
  * Requires a signed-in Supabase user (Authorization bearer token).
  */
 
+import { bestBottlesConvexPathAllowed } from "../_shared/bestBottlesConvexAllowlist.ts";
 import { guardOrganization } from "../_shared/edgeAuth.ts";
 import { BEST_BOTTLES_ORG_ID } from "../_shared/orgFeatures.ts";
 
@@ -154,6 +156,12 @@ Deno.serve(async (req) => {
   const path = typeof parsed.path === "string" ? parsed.path.trim() : "";
   if (!path || !path.includes(":")) {
     return json({ error: "Body.path must be a string like 'module:function'" }, 400);
+  }
+  if (!bestBottlesConvexPathAllowed("query", path)) {
+    return json(
+      { error: "That Convex function is not on the Best Bottles catalog query allowlist." },
+      403,
+    );
   }
   const args =
     parsed.args && typeof parsed.args === "object" && !Array.isArray(parsed.args)

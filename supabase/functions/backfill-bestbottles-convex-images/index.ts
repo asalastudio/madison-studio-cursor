@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { bestBottlesConvexPathAllowed } from "../_shared/bestBottlesConvexAllowlist.ts";
 import { guardOrganization } from "../_shared/edgeAuth.ts";
 import { pickShopifyStore } from "../_shared/shopifyStore.ts";
 
@@ -348,11 +349,23 @@ function getBestBottlesConvexWriteToken(): string {
   return cleanSecret(Deno.env.get("BEST_BOTTLES_CONVEX_WRITE_TOKEN"));
 }
 
+function rejectedConvexPath(): { ok: false; status: number; body: ConvexResponseBody } {
+  return {
+    ok: false,
+    status: 403,
+    body: {
+      status: "error",
+      errorMessage: "That Convex function is not on the Best Bottles allowlist.",
+    },
+  };
+}
+
 async function callBestBottlesConvexMutation(
   bbConvexUrl: string,
   path: string,
   args: Record<string, unknown>,
 ): Promise<{ ok: boolean; status: number; body: ConvexResponseBody | null }> {
+  if (!bestBottlesConvexPathAllowed("mutation", path)) return rejectedConvexPath();
   const res = await fetch(`${bbConvexUrl}/api/mutation`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -378,6 +391,7 @@ async function callBestBottlesConvexQuery(
   path: string,
   args: Record<string, unknown>,
 ): Promise<{ ok: boolean; status: number; body: ConvexResponseBody | null }> {
+  if (!bestBottlesConvexPathAllowed("query", path)) return rejectedConvexPath();
   const res = await fetch(`${bbConvexUrl}/api/query`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
