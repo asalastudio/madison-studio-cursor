@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { bestBottlesConvexPathAllowed } from "../_shared/bestBottlesConvexAllowlist.ts";
 import {
   bestBottlesVisualIdentitiesCompatible,
   canonicalBestBottlesVisualIdentity,
@@ -641,6 +642,16 @@ async function callBestBottlesConvex(
   path: string,
   args: Record<string, unknown>,
 ): Promise<{ ok: boolean; status: number; body: ConvexResponseBody | null }> {
+  if (!bestBottlesConvexPathAllowed(endpoint, path)) {
+    return {
+      ok: false,
+      status: 403,
+      body: {
+        status: "error",
+        errorMessage: "That Convex function is not on the Best Bottles allowlist.",
+      },
+    };
+  }
   const res = await fetch(`${bbConvexUrl}/api/${endpoint}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
